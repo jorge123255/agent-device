@@ -27,6 +27,7 @@ enum CommandType: String, Codable {
   case recordStop
   case uptime
   case shutdown
+  case remote
 }
 
 struct Command: Codable {

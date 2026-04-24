@@ -17,6 +17,8 @@ type CommandCapability = {
 const isNotMacOs = (device: DeviceInfo): boolean => device.platform !== 'macos';
 const isMacOsOrAppleSimulator = (device: DeviceInfo): boolean =>
   device.platform === 'macos' || device.kind === 'simulator';
+const isAppleTV = (device: DeviceInfo): boolean =>
+  device.platform === 'ios' && device.target === 'tv';
 
 // Linux desktop supports these commands via xdotool/ydotool + AT-SPI2.
 // Linux device kind is always 'device' (local desktop).
@@ -46,6 +48,12 @@ const COMMAND_CAPABILITY_MATRIX: Record<string, CommandCapability> = {
     android: { emulator: true, device: true, unknown: true },
     linux: LINUX_NONE,
     supports: isNotMacOs,
+  },
+  remote: {
+    apple: { simulator: true, device: true },
+    android: {},
+    linux: LINUX_NONE,
+    supports: isAppleTV,
   },
   apps: {
     apple: { simulator: true, device: true },

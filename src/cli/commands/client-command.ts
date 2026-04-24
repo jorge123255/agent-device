@@ -4,6 +4,8 @@ import type {
   ClipboardCommandOptions,
   ClipboardCommandResult,
   KeyboardCommandOptions,
+  RemoteButton,
+  RemoteCommandOptions,
   RotateCommandOptions,
   WaitCommandOptions,
 } from '../../client.ts';
@@ -46,6 +48,10 @@ export const clientCommandMethodHandlers = {
   },
   [CLIENT_COMMANDS.appSwitcher]: async ({ flags, client }) => {
     writeCommandMessage(flags, await client.command.appSwitcher(buildSelectionOptions(flags)));
+    return true;
+  },
+  [CLIENT_COMMANDS.remote]: async ({ positionals, flags, client }) => {
+    writeCommandMessage(flags, await client.command.remote(readRemoteOptions(positionals, flags)));
     return true;
   },
   [CLIENT_COMMANDS.keyboard]: async ({ positionals, flags, client }) => {
@@ -109,6 +115,42 @@ function readAlertOptions(positionals: string[], flags: CliFlags): AlertCommandO
     ...buildSelectionOptions(flags),
     ...(action ? { action } : {}),
     ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+  };
+}
+
+const REMOTE_BUTTONS: ReadonlySet<RemoteButton> = new Set([
+  'up',
+  'down',
+  'left',
+  'right',
+  'select',
+  'menu',
+  'home',
+  'playpause',
+] as const);
+
+function readRemoteOptions(positionals: string[], flags: CliFlags): RemoteCommandOptions {
+  if (positionals.length === 0 || positionals.length > 2) {
+    throw new AppError('INVALID_ARGS', 'remote requires <button> [count].');
+  }
+  const button = positionals[0]!.toLowerCase() as RemoteButton;
+  if (!REMOTE_BUTTONS.has(button)) {
+    throw new AppError(
+      'INVALID_ARGS',
+      `unsupported remote button: ${positionals[0]}. ` +
+        `Use ${[...REMOTE_BUTTONS].join('|')}.`,
+    );
+  }
+  const count = positionals[1] === undefined ? undefined : Number(positionals[1]);
+  if (count !== undefined && (!Number.isInteger(count) || count < 1)) {
+    throw new AppError('INVALID_ARGS', 'remote count must be a positive integer.');
+  }
+  return {
+    ...buildSelectionOptions(flags),
+    button,
+    ...(count !== undefined ? { count } : {}),
+    ...(flags.intervalMs !== undefined ? { intervalMs: flags.intervalMs } : {}),
+    ...(flags.holdMs !== undefined ? { holdMs: flags.holdMs } : {}),
   };
 }
 

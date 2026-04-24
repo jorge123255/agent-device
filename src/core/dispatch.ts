@@ -211,6 +211,54 @@ export async function dispatchCommand(
         case 'app-switcher':
           await interactor.appSwitcher();
           return { action: 'app-switcher', ...successText('Opened app switcher') };
+        case 'remote': {
+          // tvOS remote-button press: agent-device remote <button> [count]
+          // Examples: remote up | remote select | remote down 8
+          const button = (positionals[0] ?? '').toLowerCase();
+          if (!button) {
+            throw new AppError(
+              'INVALID_ARGS',
+              'remote requires a button name (up|down|left|right|select|menu|home|playpause)',
+            );
+          }
+          const allowed = new Set([
+            'up',
+            'down',
+            'left',
+            'right',
+            'select',
+            'menu',
+            'home',
+            'playpause',
+          ]);
+          if (!allowed.has(button)) {
+            throw new AppError(
+              'INVALID_ARGS',
+              `unsupported remote button: ${button}. Use ${[...allowed].join('|')}.`,
+            );
+          }
+          const countRaw = positionals[1];
+          const count = countRaw === undefined ? undefined : Number(countRaw);
+          if (count !== undefined && (!Number.isFinite(count) || count < 1)) {
+            throw new AppError('INVALID_ARGS', `remote count must be a positive integer`);
+          }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const intervalMs = (context as any)?.intervalMs;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const holdMs = (context as any)?.holdMs;
+          await interactor.remote(button as never, {
+            count,
+            intervalMs: typeof intervalMs === 'number' ? intervalMs : undefined,
+            durationMs: typeof holdMs === 'number' ? holdMs : undefined,
+          });
+          const suffix = count && count > 1 ? ` x${count}` : '';
+          return {
+            action: 'remote',
+            button,
+            count: count ?? 1,
+            ...successText(`Pressed ${button}${suffix}`),
+          };
+        }
         case 'clipboard':
           return handleClipboardCommand(interactor, positionals);
         case 'keyboard':

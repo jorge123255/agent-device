@@ -1176,6 +1176,15 @@ const COMMAND_SCHEMAS: Record<string, CommandSchema> = {
     positionalArgs: [],
     allowedFlags: [],
   },
+  remote: {
+    usageOverride: 'remote <up|down|left|right|select|menu|home|playpause> [count]',
+    helpDescription:
+      'Press a tvOS Siri Remote button (tvOS only). Optional count repeats the press.',
+    summary: 'Press a tvOS remote button',
+    positionalArgs: ['button', 'count?'],
+    // holdMs reuses the existing flag to set per-press hold duration (forDuration:).
+    allowedFlags: ['intervalMs', 'holdMs'],
+  },
   wait: {
     usageOverride: 'wait <ms>|text <text>|@ref|<selector> [timeoutMs]',
     helpDescription: 'Wait for duration, text, ref, or selector to appear',

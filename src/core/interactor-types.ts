@@ -13,6 +13,23 @@ export type RunnerContext = {
 
 export type BackMode = 'in-app' | 'system';
 
+/** tvOS remote-button names accepted by the runner. */
+export type RemoteButton =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'select'
+  | 'menu'
+  | 'home'
+  | 'playpause';
+
+export type RemoteOptions = {
+  count?: number;
+  intervalMs?: number;
+  durationMs?: number;
+};
+
 export type ScreenshotOptions = {
   appBundleId?: string;
   fullscreen?: boolean;
@@ -53,6 +70,8 @@ export type Interactor = {
   home(): Promise<void>;
   rotate(orientation: DeviceRotation): Promise<void>;
   appSwitcher(): Promise<void>;
+  /** tvOS-only: press a Siri Remote button. Throws on iOS / Android / macOS / Linux. */
+  remote(button: RemoteButton, options?: RemoteOptions): Promise<void>;
   readClipboard(): Promise<string>;
   writeClipboard(text: string): Promise<void>;
   setSetting(

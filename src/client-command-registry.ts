@@ -25,6 +25,7 @@ export const CLIENT_COMMANDS = {
   press: 'press',
   push: 'push',
   record: 'record',
+  remote: 'remote',
   replay: 'replay',
   rotate: 'rotate',
   scroll: 'scroll',

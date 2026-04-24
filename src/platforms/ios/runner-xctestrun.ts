@@ -839,8 +839,17 @@ function resolveRunnerDerivedPath(device: DeviceInfo): string {
   if (device.platform === 'macos') {
     return path.join(RUNNER_DERIVED_ROOT, 'derived', 'macos');
   }
+  // tvOS sim builds must not share the iOS-sim derived dir — the
+  // xctestrun template inside is platform-specific and the runner
+  // binary won't load on the wrong platform.
+  if (device.kind === 'simulator' && device.target === 'tv') {
+    return path.join(RUNNER_DERIVED_ROOT, 'derived', 'tvos');
+  }
   if (device.kind === 'simulator') {
     return path.join(RUNNER_DERIVED_ROOT, 'derived');
+  }
+  if (device.target === 'tv') {
+    return path.join(RUNNER_DERIVED_ROOT, 'derived', `${device.kind}-tvos`);
   }
   return path.join(RUNNER_DERIVED_ROOT, 'derived', device.kind);
 }

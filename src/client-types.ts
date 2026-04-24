@@ -444,6 +444,25 @@ export type ClipboardCommandResult =
       textLength: number;
     });
 
+export type RemoteButton =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'select'
+  | 'menu'
+  | 'home'
+  | 'playpause';
+
+export type RemoteCommandOptions = DeviceCommandBaseOptions & {
+  button: RemoteButton;
+  count?: number;
+  intervalMs?: number;
+  holdMs?: number;
+};
+
+export type RemoteCommandResult = CommandActionResult<'remote'>;
+
 export type AgentDeviceCommandClient = {
   wait: (options: WaitCommandOptions) => Promise<WaitCommandResult>;
   alert: (options?: AlertCommandOptions) => Promise<AlertCommandResult>;
@@ -454,6 +473,7 @@ export type AgentDeviceCommandClient = {
   appSwitcher: (options?: AppSwitcherCommandOptions) => Promise<AppSwitcherCommandResult>;
   keyboard: (options?: KeyboardCommandOptions) => Promise<KeyboardCommandResult>;
   clipboard: (options: ClipboardCommandOptions) => Promise<ClipboardCommandResult>;
+  remote: (options: RemoteCommandOptions) => Promise<RemoteCommandResult>;
 };
 
 type SelectorSnapshotCommandOptions = Pick<CaptureSnapshotOptions, 'depth' | 'scope' | 'raw'>;

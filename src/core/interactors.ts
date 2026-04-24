@@ -85,6 +85,12 @@ export function getInteractor(device: DeviceInfo, runnerContext: RunnerContext):
         home: () => homeAndroid(device),
         rotate: (orientation) => rotateAndroid(device, orientation),
         appSwitcher: () => appSwitcherAndroid(device),
+        remote: () => {
+          throw new AppError(
+            'UNSUPPORTED_OPERATION',
+            'remote command is tvOS-only; on Android TV use the standard d-pad scroll/swipe',
+          );
+        },
         readClipboard: () => readAndroidClipboardText(device),
         writeClipboard: (text) => writeAndroidClipboardText(device, text),
         setSetting: (setting, state, appId, options) =>
@@ -111,6 +117,9 @@ export function getInteractor(device: DeviceInfo, runnerContext: RunnerContext):
         },
         appSwitcher: () => {
           throw new AppError('UNSUPPORTED_OPERATION', 'appSwitcher not yet supported on Linux');
+        },
+        remote: () => {
+          throw new AppError('UNSUPPORTED_OPERATION', 'remote command is tvOS-only');
         },
         readClipboard: () => readLinuxClipboard(),
         writeClipboard: (text) => writeLinuxClipboard(text),
@@ -164,6 +173,26 @@ export function getInteractor(device: DeviceInfo, runnerContext: RunnerContext):
           await runIosRunnerCommand(
             device,
             { command: 'appSwitcher', appBundleId: runnerContext.appBundleId },
+            runnerOpts,
+          );
+        },
+        remote: async (button, options) => {
+          if (device.target !== 'tv') {
+            throw new AppError(
+              'UNSUPPORTED_OPERATION',
+              `remote command is only supported on tvOS targets (got target=${device.target ?? 'mobile'})`,
+            );
+          }
+          await runIosRunnerCommand(
+            device,
+            {
+              command: 'remote',
+              button,
+              count: options?.count,
+              intervalMs: options?.intervalMs,
+              durationMs: options?.durationMs,
+              appBundleId: runnerContext.appBundleId,
+            },
             runnerOpts,
           );
         },

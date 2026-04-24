@@ -60,6 +60,15 @@ export function createAgentDeviceCommandClient(
         positionals: [],
         options,
       }),
+    remote: async (options) => {
+      const positionals: string[] = [options.button];
+      if (options.count !== undefined) positionals.push(String(options.count));
+      return await run<'remote'>({
+        command: CLIENT_COMMANDS.remote,
+        positionals,
+        options,
+      });
+    },
     keyboard: async (options = {}) =>
       await run<'keyboard'>({
         command: CLIENT_COMMANDS.keyboard,

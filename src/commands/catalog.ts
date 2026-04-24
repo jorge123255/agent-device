@@ -61,6 +61,7 @@ export const commandCatalog: readonly CommandCatalogEntry[] = [
   { command: 'apps.triggerEvent', category: 'portable-runtime', status: 'implemented' },
   { command: 'back', category: 'portable-runtime', status: 'planned' },
   { command: 'home', category: 'portable-runtime', status: 'planned' },
+  { command: 'remote', category: 'portable-runtime', status: 'implemented' },
   { command: 'rotate', category: 'portable-runtime', status: 'planned' },
   { command: 'app-switcher', category: 'portable-runtime', status: 'planned' },
   { command: 'keyboard', category: 'portable-runtime', status: 'planned' },

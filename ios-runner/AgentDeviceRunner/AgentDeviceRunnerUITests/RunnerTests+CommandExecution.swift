@@ -164,6 +164,55 @@ extension RunnerTests {
     case .shutdown:
       stopRecordingIfNeeded()
       return Response(ok: true, data: DataPayload(message: "shutdown"))
+    case .remote:
+      // tvOS: arbitrary remote-button press. Maps the named button to
+      // XCUIRemote.Button. Returns an error on non-tvOS platforms so
+      // callers don't silently no-op.
+#if os(tvOS)
+      guard let buttonName = command.button?.lowercased(), !buttonName.isEmpty else {
+        return Response(ok: false, error: ErrorPayload(message: "remote requires button"))
+      }
+      let count = max(1, Int(command.count ?? 1))
+      let intervalMs = max(0, Int(command.intervalMs ?? 0))
+      let durationSec = (command.durationMs.map { $0 / 1000.0 } ?? 0)
+      let mapped: XCUIRemote.Button?
+      switch buttonName {
+      case "up":         mapped = .up
+      case "down":       mapped = .down
+      case "left":       mapped = .left
+      case "right":      mapped = .right
+      case "select", "ok", "enter":
+        mapped = .select
+      case "menu", "back":
+        mapped = .menu
+      case "home":       mapped = .home
+      case "playpause", "play-pause", "play":
+        mapped = .playPause
+      default:
+        mapped = nil
+      }
+      guard let button = mapped else {
+        return Response(ok: false, error: ErrorPayload(
+          message: "unsupported remote button: \(buttonName). " +
+            "Supported: up|down|left|right|select|menu|home|playpause"
+        ))
+      }
+      for i in 0..<count {
+        if durationSec > 0 {
+          XCUIRemote.shared.press(button, forDuration: durationSec)
+        } else {
+          XCUIRemote.shared.press(button)
+        }
+        if i < count - 1 && intervalMs > 0 {
+          sleepFor(Double(intervalMs) / 1000.0)
+        }
+      }
+      return Response(ok: true, data: DataPayload(message: "pressed \(buttonName) x\(count)"))
+#else
+      return Response(ok: false, error: ErrorPayload(
+        message: "remote command is only supported on tvOS"
+      ))
+#endif
     case .recordStart:
       guard
         let requestedOutPath = command.outPath?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -233,7 +282,13 @@ extension RunnerTests {
         if let element = findElement(app: activeApp, text: text) {
           let timing = measureGesture {
             withTemporaryScrollIdleTimeoutIfSupported(activeApp) {
+#if os(tvOS)
+              // tvOS: focus the element implicitly (no-op — element is
+              // expected to already be focused) and press Select.
+              XCUIRemote.shared.press(.select)
+#else
               element.tap()
+#endif
             }
           }
           return Response(
@@ -633,13 +688,21 @@ extension RunnerTests {
         return Response(ok: false, error: ErrorPayload(message: "alert not found"))
       }
       if action == "accept" {
+#if os(tvOS)
+        XCUIRemote.shared.press(.select)
+#else
         let button = alert.buttons.allElementsBoundByIndex.first
         button?.tap()
+#endif
         return Response(ok: true, data: DataPayload(message: "accepted"))
       }
       if action == "dismiss" {
+#if os(tvOS)
+        XCUIRemote.shared.press(.menu)
+#else
         let button = alert.buttons.allElementsBoundByIndex.last
         button?.tap()
+#endif
         return Response(ok: true, data: DataPayload(message: "dismissed"))
       }
       let buttonLabels = alert.buttons.allElementsBoundByIndex.map { $0.label }

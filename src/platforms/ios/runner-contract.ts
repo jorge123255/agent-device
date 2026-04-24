@@ -32,14 +32,16 @@ export type RunnerCommand = {
     | 'recordStart'
     | 'recordStop'
     | 'uptime'
-    | 'shutdown';
+    | 'shutdown'
+    | 'remote';
   appBundleId?: string;
   text?: string;
   delayMs?: number;
   action?: 'get' | 'accept' | 'dismiss';
   x?: number;
   y?: number;
-  button?: ClickButton;
+  // ClickButton on iOS, plus tvOS remote-button names when command === 'remote'.
+  button?: ClickButton | 'up' | 'down' | 'left' | 'right' | 'select' | 'menu' | 'home' | 'playpause';
   count?: number;
   intervalMs?: number;
   doubleTap?: boolean;

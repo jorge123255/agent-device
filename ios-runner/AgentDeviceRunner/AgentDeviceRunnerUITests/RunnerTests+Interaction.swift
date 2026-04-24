@@ -26,6 +26,10 @@ extension RunnerTests {
       return true
     }
     return false
+#elseif os(tvOS)
+    // No back chevron concept on tvOS — Menu serves the same purpose.
+    XCUIRemote.shared.press(.menu)
+    return true
 #else
     let buttons = app.navigationBars.buttons.allElementsBoundByIndex
     if let back = buttons.first(where: { $0.isHittable }) {
@@ -40,10 +44,12 @@ extension RunnerTests {
     if pressTvRemoteMenuIfAvailable() {
       return
     }
+#if !os(tvOS)
     let target = app.windows.firstMatch.exists ? app.windows.firstMatch : app
     let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
     let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
     start.press(forDuration: 0.05, thenDragTo: end)
+#endif
   }
 
   func performSystemBackAction(app: XCUIApplication) -> Bool {
@@ -62,10 +68,12 @@ extension RunnerTests {
     if performTvRemoteAppSwitcherIfAvailable() {
       return
     }
+#if !os(tvOS)
     let target = app.windows.firstMatch.exists ? app.windows.firstMatch : app
     let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99))
     let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
     start.press(forDuration: 0.6, thenDragTo: end)
+#endif
   }
 
   func pressHomeButton() {
@@ -80,9 +88,7 @@ extension RunnerTests {
   }
 
   func rotateDevice(to orientationName: String) -> Bool {
-#if os(macOS)
-    return false
-#else
+#if os(iOS)
     switch orientationName {
     case "portrait":
       XCUIDevice.shared.orientation = .portrait
@@ -97,6 +103,9 @@ extension RunnerTests {
     }
     sleepFor(0.2)
     return true
+#else
+    // tvOS and macOS have no rotatable device orientation.
+    return false
 #endif
   }
 
@@ -268,12 +277,14 @@ extension RunnerTests {
       return (wasVisible: false, dismissed: false, visible: false)
     }
 
+#if !os(tvOS)
     let keyboard = app.keyboards.firstMatch
     keyboard.swipeDown()
     sleepFor(0.2)
     if !isKeyboardVisible(app: app) {
       return (wasVisible: true, dismissed: true, visible: false)
     }
+#endif
 
     if tapKeyboardDismissControl(app: app) {
       sleepFor(0.2)
@@ -292,7 +303,13 @@ extension RunnerTests {
         app.toolbars.buttons[label],
       ]
       if let hittable = candidates.first(where: { $0.exists && $0.isHittable }) {
+#if os(tvOS)
+        // tvOS keyboards are dismissed by pressing Menu while focused
+        // on the keyboard surface; the focused candidate is irrelevant.
+        XCUIRemote.shared.press(.menu)
+#else
         hittable.tap()
+#endif
         return true
       }
     }
@@ -300,6 +317,11 @@ extension RunnerTests {
   }
 
   private func moveCaretToEnd(element: XCUIElement) {
+#if os(tvOS)
+    // No coordinate-based caret control on tvOS — the system picker
+    // owns text input.
+    return
+#else
     let frame = element.frame
     guard !frame.isEmpty else {
       element.tap()
@@ -310,6 +332,7 @@ extension RunnerTests {
       CGVector(dx: max(2, frame.width - 4), dy: max(2, frame.height / 2))
     )
     target.tap()
+#endif
   }
 
   private func estimatedDeleteCount(for element: XCUIElement) -> Int {
@@ -356,48 +379,64 @@ extension RunnerTests {
   }
 
   func tapAt(app: XCUIApplication, x: Double, y: Double) {
+#if os(tvOS)
+    // tvOS has no coordinate-based input; the focus engine drives the
+    // UI. Treat coordinate taps as Select on the currently focused
+    // element so the JS planner can fall back to a focus walk + tap.
+    XCUIRemote.shared.press(.select)
+#else
     let coordinate = interactionCoordinate(app: app, x: x, y: y)
     coordinate.tap()
+#endif
   }
 
   func mouseClickAt(app: XCUIApplication, x: Double, y: Double, button: String) throws {
+#if os(macOS)
     let coordinate = interactionCoordinate(app: app, x: x, y: y)
-    #if os(macOS)
-      switch button {
-      case "primary":
-        coordinate.tap()
-      case "secondary":
-        coordinate.rightClick()
-      case "middle":
-        throw NSError(
-          domain: "AgentDeviceRunner",
-          code: 1,
-          userInfo: [NSLocalizedDescriptionKey: "middle mouse button is not supported"]
-        )
-      default:
-        throw NSError(
-          domain: "AgentDeviceRunner",
-          code: 1,
-          userInfo: [NSLocalizedDescriptionKey: "unsupported mouse button: \(button)"]
-        )
-      }
-    #else
+    switch button {
+    case "primary":
+      coordinate.tap()
+    case "secondary":
+      coordinate.rightClick()
+    case "middle":
       throw NSError(
         domain: "AgentDeviceRunner",
         code: 1,
-        userInfo: [NSLocalizedDescriptionKey: "mouseClick is only supported on macOS"]
+        userInfo: [NSLocalizedDescriptionKey: "middle mouse button is not supported"]
       )
-    #endif
+    default:
+      throw NSError(
+        domain: "AgentDeviceRunner",
+        code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "unsupported mouse button: \(button)"]
+      )
+    }
+#else
+    throw NSError(
+      domain: "AgentDeviceRunner",
+      code: 1,
+      userInfo: [NSLocalizedDescriptionKey: "mouseClick is only supported on macOS"]
+    )
+#endif
   }
 
   func doubleTapAt(app: XCUIApplication, x: Double, y: Double) {
+#if os(tvOS)
+    XCUIRemote.shared.press(.select)
+    XCUIRemote.shared.press(.select)
+#else
     let coordinate = interactionCoordinate(app: app, x: x, y: y)
     coordinate.doubleTap()
+#endif
   }
 
   func longPressAt(app: XCUIApplication, x: Double, y: Double, duration: TimeInterval) {
+#if os(tvOS)
+    XCUIRemote.shared.press(.select, forDuration: duration)
+#else
     let coordinate = interactionCoordinate(app: app, x: x, y: y)
     coordinate.press(forDuration: duration)
+#endif
   }
 
   func dragAt(
@@ -408,9 +447,21 @@ extension RunnerTests {
     y2: Double,
     holdDuration: TimeInterval
   ) {
+#if os(tvOS)
+    // No coordinate drag on tvOS. Map to the closest focus-engine
+    // direction so swipe-style intents still produce visible motion.
+    let dx = x2 - x
+    let dy = y2 - y
+    if abs(dx) >= abs(dy) {
+      XCUIRemote.shared.press(dx >= 0 ? .right : .left)
+    } else {
+      XCUIRemote.shared.press(dy >= 0 ? .down : .up)
+    }
+#else
     let start = interactionCoordinate(app: app, x: x, y: y)
     let end = interactionCoordinate(app: app, x: x2, y: y2)
     start.press(forDuration: holdDuration, thenDragTo: end)
+#endif
   }
 
   func resolvedTouchVisualizationFrame(app: XCUIApplication, x: Double, y: Double) -> TouchVisualizationFrame {
@@ -506,6 +557,12 @@ extension RunnerTests {
   }
 
   func pinch(app: XCUIApplication, scale: Double, x: Double?, y: Double?) {
+#if os(tvOS)
+    // tvOS has no pinch — UI usually responds to PlayPause for zoom in
+    // map / photo surfaces. Best-effort no-op rather than misleading
+    // focus moves.
+    _ = (app, scale, x, y)
+#else
     let target = app.windows.firstMatch.exists ? app.windows.firstMatch : app
 
     // Use double-tap + drag gesture for reliable map zoom
@@ -536,6 +593,7 @@ extension RunnerTests {
 
     // Immediately press and drag (second tap + drag)
     center.press(forDuration: 0.05, thenDragTo: endPoint)
+#endif
   }
 
   private func interactionRoot(app: XCUIApplication) -> XCUIElement {
@@ -546,6 +604,7 @@ extension RunnerTests {
     return app
   }
 
+#if !os(tvOS)
   private func interactionCoordinate(app: XCUIApplication, x: Double, y: Double) -> XCUICoordinate {
     let root = interactionRoot(app: app)
     let origin = root.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
@@ -554,6 +613,7 @@ extension RunnerTests {
     let offsetY = y - Double(rootFrame.origin.y)
     return origin.withOffset(CGVector(dx: offsetX, dy: offsetY))
   }
+#endif
 
   private func tapElementCenter(app: XCUIApplication, element: XCUIElement) {
     let frame = element.frame
@@ -561,7 +621,12 @@ extension RunnerTests {
       tapAt(app: app, x: frame.midX, y: frame.midY)
       return
     }
+#if os(tvOS)
+    // tvOS focus engine: press Select on whatever currently has focus.
+    XCUIRemote.shared.press(.select)
+#else
     element.tap()
+#endif
   }
 
   private func macOSNavigationBackElement(app: XCUIApplication) -> XCUIElement? {
